@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Say the Word on Beat! CHALLENGE</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B1440;
+    --bg2:#2C1E63;
+    --cream:#FFF8EC;
+    --coral:#FF6B6B;
+    --mint:#5EEAD4;
+    --sunny:#FFD166;
+    --lav:#B7A6F5;
+    --ink:#241B4E;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Jua',sans-serif;
+    background:radial-gradient(circle at 50% 15%, var(--bg2), var(--bg) 75%);
+    color:var(--cream);
+    min-height:100vh;display:flex;
+    overflow-y:auto;overflow-x:hidden;
+  }
+  .screen{display:none;width:100%;max-width:960px;padding:24px 18px;text-align:center;margin:auto}
+  .screen.active{display:block}
+  @media (max-width:600px){
+    .screen{padding:16px 12px}
+    .chips{gap:7px}
+    .chip{font-size:.85rem;padding:7px 13px}
+    .grid{gap:8px}
+    .cell{border-radius:12px;box-shadow:0 4px 0 rgba(0,0,0,.28)}
+    .beat-dots{margin-top:10px}
+    .play-buttons{margin-top:14px}
+    .btn{font-size:1.15rem;padding:12px 38px}
+  }
+
+  h1{
+    font-family:'Baloo 2',sans-serif;font-weight:800;
+    font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;color:var(--sunny);
+  }
+  h1 .red{color:var(--coral)}
+  .subtitle{color:var(--lav);margin:8px 0 20px;font-size:1.02rem}
+
+  /* word set chips */
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px;max-width:760px;margin-left:auto;margin-right:auto}
+  .chip{
+    font-family:'Baloo 2',sans-serif;font-weight:700;font-size:1rem;
+    padding:9px 18px;border-radius:999px;cursor:pointer;
+    background:rgba(255,255,255,.08);color:var(--cream);
+    border:2px solid rgba(255,255,255,.18);
+    transition:all .12s;
+  }
+  .chip.sel{background:var(--sunny);color:var(--ink);border-color:var(--sunny);transform:scale(1.05)}
+
+  details{margin:2px auto 14px;max-width:600px;color:var(--lav)}
+  summary{cursor:pointer;font-size:.95rem}
+  input[type=text]{
+    width:100%;margin-top:10px;border-radius:14px;
+    border:3px solid var(--lav);background:var(--cream);color:var(--ink);
+    font-family:'Baloo 2',sans-serif;font-weight:700;font-size:1.05rem;
+    padding:12px 14px;outline:none;
+  }
+
+  .controls{display:flex;flex-wrap:wrap;gap:12px 26px;justify-content:center;align-items:center;margin:6px 0 4px}
+  .ctrl{display:flex;align-items:center;gap:8px;font-size:1rem}
+  .ctrl label{color:var(--mint)}
+  select{font-family:'Jua',sans-serif;font-size:1rem;padding:6px 10px;border-radius:10px;border:2px solid var(--lav);background:var(--cream);color:var(--ink)}
+  input[type=range]{accent-color:var(--coral);width:170px}
+  .val{font-family:'Baloo 2',sans-serif;font-weight:800;color:var(--sunny);min-width:70px;text-align:left;font-size:1.1rem}
+
+  .btn{
+    font-family:'Jua',sans-serif;font-size:1.35rem;border:none;border-radius:999px;cursor:pointer;
+    padding:14px 50px;margin-top:16px;background:var(--coral);color:#fff;
+    box-shadow:0 6px 0 #C24A4A;transition:transform .08s, box-shadow .08s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #C24A4A}
+  .btn.secondary{background:var(--lav);box-shadow:0 6px 0 #8672C9;font-size:1.02rem;padding:10px 28px}
+  .btn.secondary:active{box-shadow:0 2px 0 #8672C9}
+  .hint{color:#8a7fc0;font-size:.88rem;margin-top:12px}
+
+  /* ---------- PLAY ---------- */
+  .top-bar{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:0 auto 18px}
+  .level-badge{
+    font-family:'Baloo 2',sans-serif;font-weight:800;font-size:1.3rem;
+    color:var(--ink);background:var(--sunny);padding:4px 22px;border-radius:999px;
+  }
+  .bpm-label{font-family:'Baloo 2',sans-serif;font-weight:700;color:var(--lav);font-size:1.1rem}
+
+  .grid{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+    max-width:760px;margin:0 auto;
+  }
+  .cell{
+    font-family:'Baloo 2',sans-serif;font-weight:800;
+    font-size:clamp(1.4rem,4.2vw,2.6rem);
+    background:var(--cream);color:var(--ink);
+    border-radius:18px;
+    aspect-ratio:1.5/1;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 7px 0 rgba(0,0,0,.28);
+    transition:transform .06s;
+    overflow-wrap:anywhere;padding:4px;
+  }
+  .cell.hit{
+    background:var(--coral);color:#fff;
+    animation:bump .3s cubic-bezier(.2,1.7,.4,1);
+    box-shadow:0 7px 0 #B23E3E, 0 0 26px rgba(255,107,107,.7);
+  }
+  .cell.done{background:#DCD3F8;color:#7d71b4}
+  @keyframes bump{0%{transform:scale(1.22)}100%{transform:scale(1)}}
+
+  .center-msg{
+    font-family:'Baloo 2',sans-serif;font-weight:800;
+    font-size:2rem;color:var(--sunny);min-height:2.4rem;margin-top:22px;
+  }
+
+  .beat-dots{display:flex;gap:18px;justify-content:center;margin-top:14px}
+  .dot{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14);transition:background .05s}
+  .dot.on{background:var(--sunny);animation:thump .28s ease-out}
+  .dot.on.accent{background:var(--coral)}
+  @keyframes thump{0%{transform:scale(1.9)}100%{transform:scale(1)}}
+
+  .play-buttons{margin-top:22px;display:flex;gap:12px;justify-content:center}
+
+  /* round flash */
+  #flash{
+    position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(27,20,64,.93);z-index:50;flex-direction:column;gap:10px;
+  }
+  #flash.show{display:flex}
+  #flashText{
+    font-family:'Baloo 2',sans-serif;font-weight:800;
+    font-size:clamp(3rem,10vw,6rem);color:var(--coral);
+    animation:bump .4s cubic-bezier(.2,1.7,.4,1);
+  }
+  #flashSub{color:var(--sunny);font-size:1.4rem}
+
+  .big-emote{font-size:4rem}
+  #doneScreen h1{color:var(--mint)}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div class="screen active" id="setupScreen">
+  <h1>SAY THE WORD <span class="red">ON BEAT!</span></h1>
+  <p class="subtitle">헷갈리는 발음 세트를 고르세요 — 라운드가 올라갈수록 순서가 점점 꼬여요!</p>
+
+  <div class="chips" id="chips"></div>
+
+  <details>
+    <summary>직접 입력하기 (쉼표로 구분, 3~6개)</summary>
+    <input type="text" id="customInput" placeholder="bag, bug, big, beg">
+  </details>
+
+  <button class="btn secondary" id="listenBtn" style="margin-top:2px">🔊 발음 들어보기</button>
+
+  <div class="controls">
+    <div class="ctrl">
+      <label for="bpm">속도</label>
+      <input type="range" id="bpm" min="100" max="200" value="120">
+      <span class="val" id="bpmVal">120 BPM</span>
+    </div>
+    <div class="ctrl">
+      <label for="repeatGrid">판마다</label>
+      <select id="repeatGrid">
+        <option value="1" selected>1번 읽기</option>
+        <option value="2">2번 읽기</option>
+      </select>
+    </div>
+  </div>
+
+  <button class="btn" id="startBtn">START ▶</button>
+  <p class="hint">스페이스바 = 시작/일시정지 · 게임 중 칸을 누르면 발음이 나와요</p>
+</div>
+
+<!-- PLAY -->
+<div class="screen" id="playScreen">
+  <div class="top-bar">
+    <div class="level-badge" id="roundBadge">ROUND 1</div>
+    <div class="bpm-label" id="bpmLabel"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="center-msg" id="centerMsg">&nbsp;</div>
+  <div class="beat-dots">
+    <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+  </div>
+  <div class="play-buttons">
+    <button class="btn secondary" id="pauseBtn">일시정지</button>
+    <button class="btn secondary" id="stopBtn">그만하기</button>
+  </div>
+</div>
+
+<!-- DONE -->
+<div class="screen" id="doneScreen">
+  <div class="big-emote">🏆</div>
+  <h1>CHALLENGE CLEAR!</h1>
+  <p class="subtitle" id="doneMsg"></p>
+  <button class="btn" id="againBtn">한 번 더!</button>
+  <br>
+  <button class="btn secondary" id="backBtn">설정으로</button>
+</div>
+
+<!-- ROUND FLASH -->
+<div id="flash">
+  <div id="flashText">ROUND 2!</div>
+  <div id="flashSub"></div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ---------- minimal pair sets (3~6 words each) ----------
+  const SETS = [
+    ['bag','bug','big'],
+    ['bat','but','bit','bet'],
+    ['cap','cup','cop'],
+    ['hat','hut','hit','hot'],
+    ['ship','sheep','chip','cheap'],
+    ['sit','seat','set','sat'],
+    ['pen','pan','pin','pun'],
+    ['bad','bed','bird','bud'],
+    ['fan','fun','fin'],
+    ['rice','lice','race','lace'],
+    ['red','led','read','lead'],
+    ['berry','very','bury'],
+    ['boat','vote','bow','vow'],
+    ['think','sink','thing','sing'],
+    ['mouth','mouse','math','mass'],
+    ['walk','work','wake','woke'],
+    ['full','fool','fall','feel'],
+    ['coat','caught','cut','cat'],
+    ['three','tree','free'],
+    ['light','right','night','fight'],
+    ['ban','van','bat','vat'],
+    ['pig','big','dig','wig'],
+    ['son','sun','soon','song'],
+    ['man','men','main','mean']
+  ];
+
+  const chipBox = $('chips');
+  let selectedSet = SETS[0];
+  SETS.forEach((set, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === 0 ? ' sel' : '');
+    b.textContent = set.join(' · ');
+    b.onclick = () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('sel'));
+      b.classList.add('sel');
+      selectedSet = set;
+      $('customInput').value = '';
+    };
+    chipBox.appendChild(b);
+  });
+
+  const screens = { setup: $('setupScreen'), play: $('playScreen'), done: $('doneScreen') };
+  const show = n => { Object.values(screens).forEach(s => s.classList.remove('active')); screens[n].classList.add('active'); };
+
+  // ---------- audio: drum groove ----------
+  let ctx = null;
+  const ensureCtx = () => {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+  };
+  function kick(t){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    g.gain.setValueAtTime(1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.25);
+  }
+  function hat(t, open){
+    const len = open ? 0.16 : 0.05;
+    const buf = ctx.createBuffer(1, ctx.sampleRate * len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(open ? 0.22 : 0.16, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + len);
+    src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+  }
+  function snare(t){
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 0.15, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.45, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    src.connect(f).connect(g).connect(ctx.destination); src.start(t);
+  }
+  function groove(t, beatIdx, spb){
+    kick(t);
+    hat(t, false);
+    hat(t + spb / 2, beatIdx % 2 === 1);
+    if (beatIdx % 2 === 1) snare(t);
+  }
+  function dingdong(t){
+    [[660,0],[880,0.12],[1100,0.24]].forEach(([f, dt]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.4, t + dt);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dt + 0.3);
+      o.connect(g).connect(ctx.destination); o.start(t + dt); o.stop(t + dt + 0.35);
+    });
+  }
+
+  // ---------- pronunciation (TTS) ----------
+  function speak(word){
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US';
+    u.rate = 0.85;
+    const voices = speechSynthesis.getVoices();
+    const en = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+    if (en) u.voice = en;
+    speechSynthesis.speak(u);
+  }
+  function speakList(list){
+    if (!('speechSynthesis' in window)){ alert('이 기기에서는 음성 재생이 지원되지 않아요'); return; }
+    speechSynthesis.cancel();
+    list.forEach(word => {
+      const u = new SpeechSynthesisUtterance(word);
+      u.lang = 'en-US';
+      u.rate = 0.8;
+      const voices = speechSynthesis.getVoices();
+      const en = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en'));
+      if (en) u.voice = en;
+      speechSynthesis.speak(u);
+    });
+  }
+  $('listenBtn').onclick = () => {
+    const custom = $('customInput').value.split(',').map(w => w.trim()).filter(Boolean);
+    speakList(custom.length >= 3 ? custom.slice(0, 6) : selectedSet);
+  };
+
+  // ---------- pattern generation (difficulty = word order, speed stays the same) ----------
+  const rand = n => Math.floor(Math.random() * n);
+  function makePattern(words, round){
+    const w = words;
+    const out = [];
+    if (round === 1){
+      // 두 단어만, 몰아서: AAAA BBBB
+      for (let i = 0; i < 4; i++) out.push(w[0]);
+      for (let i = 0; i < 4; i++) out.push(w[1] || w[0]);
+    } else if (round === 2){
+      // 단어 늘어남, 둘씩 묶어서
+      if (w.length >= 4){
+        // AABB CCDD: 처음 4개 단어를 둘씩
+        out.push(w[0],w[0],w[1],w[1],w[2],w[2],w[3],w[3]);
+      } else {
+        // 3개 세트: AABB AACC
+        out.push(w[0],w[0],w[1],w[1],w[0],w[0],w[2],w[2]);
+      }
+    } else if (round === 3){
+      // 순서 랜덤 (쉬운 버전): 같은 단어 2개씩 묶은 채로 묶음 순서만 섞기
+      const pairs = [];
+      for (let i = 0; i < 4; i++) pairs.push(w[i % w.length]);
+      for (let i = pairs.length - 1; i > 0; i--){
+        const j = rand(i + 1);
+        [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+      }
+      pairs.forEach(p => out.push(p, p));
+    } else {
+      // 순서 랜덤 (어려운 버전): 한 칸씩 완전 랜덤, 같은 단어 연속 최소화
+      let prev = null;
+      for (let i = 0; i < 8; i++){
+        let pick, tries = 0;
+        do { pick = w[rand(w.length)]; tries++; }
+        while (w.length > 1 && pick === prev && tries < 6);
+        out.push(pick); prev = pick;
+      }
+    }
+    return out;
+  }
+
+  // ---------- game state ----------
+  const bpmFor = () => baseBpm; // 속도는 라운드 내내 동일 (홈에서 설정)
+
+  let words = [], round = 1, maxRounds = 4, baseBpm = 72, repeats = 1;
+  let pattern = [], cellIdx = 0, passIdx = 0;
+  let nextBeatTime = 0, timer = null, running = false, counting = 0, dotCounter = 0;
+  const LOOKAHEAD = 25, AHEAD = 0.12;
+  const spb = () => 60 / bpmFor(round);
+
+  function renderGrid(){
+    const g = $('grid');
+    g.innerHTML = '';
+    pattern.forEach(w => {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      c.textContent = w;
+      c.style.cursor = 'pointer';
+      c.onclick = () => speak(w); // 칸을 누르면 발음 재생
+      g.appendChild(c);
+    });
+    $('roundBadge').textContent = 'ROUND ' + round;
+    $('bpmLabel').textContent = bpmFor(round) + ' BPM';
+  }
+
+  function scheduler(){
+    while (nextBeatTime < ctx.currentTime + AHEAD){
+      scheduleBeat(nextBeatTime);
+      nextBeatTime += spb();
+    }
+  }
+
+  function scheduleBeat(t){
+    groove(t, dotCounter, spb());
+    const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+    const dc = dotCounter; dotCounter++;
+
+    if (counting > 0){
+      const label = String(9 - counting); // 1 ~ 8
+      setTimeout(() => { flashDot(dc, true); $('centerMsg').textContent = label; }, delay);
+      counting--;
+      if (counting === 0){
+        setTimeout(() => { $('centerMsg').textContent = '\u00a0'; }, delay + (spb() * 900));
+      }
+      return;
+    }
+
+    const myCell = cellIdx;
+    setTimeout(() => { flashDot(dc, true); hitCell(myCell); }, delay);
+
+    cellIdx++;
+    if (cellIdx >= 8){
+      cellIdx = 0;
+      passIdx++;
+      if (passIdx >= repeats){
+        passIdx = 0;
+        if (round >= maxRounds){
+          finishAt(t + spb() * 1.2);
+        } else {
+          nextRoundAt(t + spb() * 1.2);
+        }
+      } else {
+        // same grid again: clear highlights after a beat
+        setTimeout(() => {
+          document.querySelectorAll('.cell').forEach(c => c.classList.remove('hit','done'));
+          $('centerMsg').textContent = '한 번 더!';
+          setTimeout(() => { $('centerMsg').textContent = '\u00a0'; }, 700);
+        }, delay + spb() * 500);
+      }
+    }
+  }
+
+  function flashDot(i, accent){
+    const dots = document.querySelectorAll('.dot');
+    dots.forEach(d => d.classList.remove('on','accent'));
+    const d = dots[i % 4];
+    if (d){ d.classList.add('on'); if (accent) d.classList.add('accent'); }
+  }
+  function hitCell(i){
+    const cells = document.querySelectorAll('.cell');
+    cells.forEach((c, j) => {
+      c.classList.remove('hit');
+      if (j < i) c.classList.add('done');
+    });
+    if (cells[i]) cells[i].classList.add('hit');
+  }
+
+  function stopScheduler(){
+    running = false;
+    if (timer){ clearInterval(timer); timer = null; }
+  }
+
+  function beginRound(){
+    pattern = makePattern(words, round);
+    renderGrid();
+    counting = 8; cellIdx = 0; passIdx = 0; dotCounter = 0;
+    nextBeatTime = ctx.currentTime + 0.15;
+    running = true;
+    timer = setInterval(scheduler, LOOKAHEAD);
+  }
+
+  function nextRoundAt(t){
+    stopScheduler();
+    const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+    setTimeout(() => {
+      round++;
+      dingdong(ctx.currentTime);
+      $('flashText').textContent = 'ROUND ' + round;
+      $('flashSub').textContent = '';
+      $('flash').classList.add('show');
+      setTimeout(() => {
+        $('flash').classList.remove('show');
+        beginRound();
+      }, 2200);
+    }, delay);
+  }
+
+  function finishAt(t){
+    stopScheduler();
+    const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+    setTimeout(() => {
+      $('doneMsg').textContent = words.join(' · ') + ' — ' + maxRounds + '라운드 완주! 혀가 살아있나요?';
+      show('done');
+    }, delay);
+  }
+
+  function start(){
+    const custom = $('customInput').value.split(',').map(w => w.trim()).filter(Boolean);
+    if (custom.length > 0 && custom.length < 3){
+      alert('직접 입력은 단어 3~6개가 필요해요!');
+      return;
+    }
+    words = custom.length >= 3 ? custom.slice(0, 6) : selectedSet;
+    maxRounds = 4;
+    baseBpm = +$('bpm').value;
+    repeats = +$('repeatGrid').value;
+    round = 1;
+    ensureCtx();
+    show('play');
+    $('centerMsg').textContent = '\u00a0';
+    $('pauseBtn').textContent = '일시정지';
+    beginRound();
+  }
+
+  function pauseToggle(){
+    if (running){
+      stopScheduler();
+      $('pauseBtn').textContent = '계속하기 ▶';
+    } else if (screens.play.classList.contains('active')) {
+      ensureCtx();
+      nextBeatTime = ctx.currentTime + 0.2;
+      running = true;
+      timer = setInterval(scheduler, LOOKAHEAD);
+      $('pauseBtn').textContent = '일시정지';
+    }
+  }
+
+  $('bpm').addEventListener('input', e => $('bpmVal').textContent = e.target.value + ' BPM');
+
+  $('startBtn').onclick = start;
+  $('pauseBtn').onclick = pauseToggle;
+  $('stopBtn').onclick = () => { stopScheduler(); show('setup'); };
+  $('againBtn').onclick = start;
+  $('backBtn').onclick = () => show('setup');
+
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space') return;
+    if (document.activeElement === $('customInput')) return;
+    e.preventDefault();
+    if (screens.setup.classList.contains('active')) start();
+    else if (screens.play.classList.contains('active')) pauseToggle();
+    else if (screens.done.classList.contains('active')) start();
+  });
+})();
+</script>
+</body>
+</html>
